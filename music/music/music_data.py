@@ -657,8 +657,8 @@ def _music6(m: Ongaku | None = None):
 
 
 def music7(m: Ongaku | None = None):
-    m = m or Ongaku()
     """カエルの歌"""
+    m = m or Ongaku()
     for i in range(3):
         for _ in range(i * 2):
             m.rest(1)
@@ -701,6 +701,13 @@ def music8(m: Ongaku | None = None):
     [CC]: https://creativecommons.org/licenses/by-nc-sa/4.0/
     """
     m = m or Ongaku()
+    music8_5d(m)
+    music8_4d(m)
+    music8_3d(m)
+
+
+def music8_5d(m: Ongaku | None = None):
+    m = m or Ongaku()
     m.def_chord = DefChord(1, 4, (1, 0), (-1, 1))  # Xnacol: AhChyFuzi
     rhythm8_3(m, ("Ō", "/O"))
     rhythm8_3(m, ("Ō", "/O"))
@@ -731,7 +738,7 @@ def music8(m: Ongaku | None = None):
         m.func_tone(("<,", "/<"), long=4, dot=True)
         m.rest()
     rhythm8_3(m, ("O,", "/O"))
-    rhythm8_3(m ,("<,", "/<"))
+    rhythm8_3(m, ("<,", "/<"))
     rhythm8_3(m, ("<𐑣,", "/<𐑣"))
     rhythm8_3(m, ("<𐑣,", "/<𐑣"))
     rhythm8_3(m, ("O𐑙,", "/O𐑙"))
@@ -775,6 +782,10 @@ def music8(m: Ongaku | None = None):
         m.rest(8)
         m.func_tone(("Ō𐑙,", "/>𐑙"), long=4, dot=True)
         m.rest()
+
+
+def music8_4d(m: Ongaku | None = None):
+    m = m or Ongaku()
     rhythm8_3(m, ("O,", "/O"))
     rhythm8_3(m, ("O,", "/O"))
     rhythm8_3(m, ("+O", "/O"))
@@ -810,30 +821,140 @@ def music8(m: Ongaku | None = None):
     rhythm8_2(m, ("<̄',,", "/>"))
     rhythm8_1(m, ("<'", "/<"))
     rhythm8_2(m, (">𐑣", "+O𐑣", "/>𐑣"))
-    rhythm8_3(m, ("O𐑣", "/O𐑣"), adds=((0, -1, 1, 1),))
-    rhythm8_3(m, ("O𐑣", "/O𐑣"), adds=((0, -1, 1, 1),))
+    rhythm8_3(m, ("O𐑣", "/O𐑣"), adds=((1, -1, 1, 1),))
+    rhythm8_3(m, ("O𐑣", "/O𐑣"), adds=((1, -1, 1, 1),))
+    rhythm8_3(m, ("'O𐑣,", "/O𐑣"))
+    rhythm8_3(m, ("'O𐑣,", "/O𐑣"))
+    rhythm8_3(m, ("'O,", "/O"))
+    rhythm8_3(m, ("'O,", "/O"))
+    rhythm8_3(m, ("'O𐑣,", "/O𐑣"))
+    rhythm8_3(m, ("'O𐑣,", "/O𐑣"))
+    rhythm8_3(m, ("'>,", "/>"))
+    rhythm8_3(m, ("'>,", "/>"))
+    rhythm8_3(m, (">,", "/>"))
+    rhythm8_1(m, ("O,", "/O"))
+    rhythm8_2(m, ("'>", "/>"))
+    rhythm8_1(m, ("'O", "/O"))
+    rhythm8_2(m, ("<,", "/<"))
+    rhythm8_3(m, ("'>", "/>"))
+    rhythm8_3(m, ("'O,", "/O"))
+    rhythm8_1(m, ("O,", "/O"))
+    rhythm8_2(m, ("'>", "/>"))
+    rhythm8_1(m, ("<',", "/<"))
+    rhythm8_2(m, ("'<", "/<"))
+    rhythm8_3(m, ("'O", "/O"))
+    rhythm8_1(m, ("O", "/O"))
+    rhythm8_2(m, ("O',", "/>𐑣"))
+    rhythm8_1(m, ("<,", "/<"))
+    rhythm8_2(m, ("'>̄", "+<", "/>"), voicing=(0, 0, 0, 1))
+    rhythm8_1(m, ("O", "/O"))
+    rhythm8_2(m, ("O',", "/>𐑣"))
+    rhythm8_1(m, ("<'", "/<"))
+    rhythm8_2(m, ("'>̄", "/>"))
+    rhythm8_1(m, ("O", "/O"))
+    rhythm8_2(m, ("Ō',", "/O𐑙"))
+    rhythm8_1(m, ("<,", "/<"))
+    rhythm8_2(m, ("'>̄", "+<", "/>"), voicing=(0, 0, 0, 1))
+    rhythm8_1(m, ("O", "/O"))
+    rhythm8_2(m, ("Ō',", "/O𐑙"))
+    rhythm8_1(m, ("<'", "/<"))
+    rhythm8_2(m, ("'>̄", "/>"))
 
 
-def rhythm8_1(m: Ongaku | None = None, formula: tuple[str, ...] | str = "O", voicing: tuple[int, ...] | None = None, adds: tuple[tuple[int, ...], ...] | None = None):
+def music8_3d(m: Ongaku | None = None):
     m = m or Ongaku()
-    m.func_tone(formula, long=8, dot=True, voicing=voicing, adds=adds)
-    m.func_tone(formula, long=16, voicing=voicing, adds=adds)
+    rhythm8_3(m, ("O,", "/O"))
+    rhythm8_3(m, ("O,", "/O"))
+    rhythm8_3(m, ("+O", "/O"))
+    m.equal = 12
+    m.def_chord = DefChord(1, 2, (1, 0), (0, 1))  # Xnacol: AhChyLy
+    for i in m.def_chord.get_ji_from_func("O", octave=0, voicing=(0, 0, 1)):
+        m.ji_tone((i,), long=4)
+    m.rest()
+    rhythm8_3(m, ("O", "/O"))
+    rhythm8_1(m, ("<", "/<"), octave=1)
+    rhythm8_2(m, (">", "/>"))
+    rhythm8_3(m, ("'O", "/O𐑣"))
+    rhythm8_1(m, ("'<𐑣", "/<𐑣"), octave=1)
+    rhythm8_2(m, (">", "/>"))
+    rhythm8_1(m, ("O", "/O"))
+    rhythm8_2(m, ("'O", "/O𐑣"))
+    rhythm8_1(m, ("'<", "/<𐑣"), octave=1)
+    rhythm8_2(m, (">", "/>"))
+    rhythm8_1(m, ("'O", "/O𐑣"))
+    rhythm8_2(m, ("'<", "/<𐑣"), octave=1)
+    rhythm8_1(m, (">", "/>"))
+    rhythm8_2(m, ("O", "/O"))
+    rhythm8_3(m, ("'O", "/O𐑣"))
+    rhythm8_1(m, ("<", "/<"), octave=1)
+    rhythm8_2(m, ("<𐑣", "-<", "/<𐑣"), octave=1)
+    rhythm8_3(m, (">>", "+O", "/>>"), octave=-1, voicing=(0, 0, 0, 2))
+    rhythm8_1(m, (">", "/>"))
+    rhythm8_2(m, ("O", "/O"))
+    rhythm8_3(m, ("'O", "/O𐑣"))
+    rhythm8_3(m, ("<", "/<"), octave=1)
+    rhythm8_3(m, (">", "/>"))
+    rhythm8_3(m, (">𐑣", "->", "/>𐑣"))
+    rhythm8_3(m, ("'O", "/O𐑣"))
+    rhythm8_1(m, ("<", "/<"), octave=1)
+    rhythm8_2(m, ("<𐑣", "-<", "/<𐑣"), octave=1)
+    rhythm8_3(m, (">", "/>"))
+    rhythm8_1(m, (">𐑣", "->", "/>𐑣"))
+    rhythm8_2(m, ("'O", "/O𐑣"))
+    rhythm8_1(m, ("<", "/<"), octave=1)
+    rhythm8_2(m, (">", "/>"))
+    rhythm8_1(m, ("'>", "/>𐑣"))
+    rhythm8_2(m, ("'O", "/O𐑣"))
+    rhythm8_1(m, ("'<", "/<𐑣"), octave=1)
+    rhythm8_2(m, (">", "/>"))
+    rhythm8_1(m, (">𐑣", "->", "/>𐑣"))
+    rhythm8_2(m, ("O𐑣", "-O", "/O𐑣"))
+    rhythm8_3(m, ("<'", "/<"), octave=1)
+    rhythm8_3(m, (">𐑣", "->", "/>𐑣"))
+    rhythm8_3(m, ("'O", "/O𐑣"))
+    rhythm8_3(m, ("O", "+<<", "/O"), voicing=(0, 0, 0, 2))
+
+
+def rhythm8_1(
+    m: Ongaku | None = None,
+    formula: tuple[str, ...] | str = "O",
+    octave: int = 0,
+    voicing: tuple[int, ...] | None = None,
+    adds: tuple[tuple[int, ...], ...] | None = None,
+):
+    m = m or Ongaku()
+    m.func_tone(formula, octave=octave, long=8, dot=True, voicing=voicing, adds=adds)
+    m.func_tone(formula, octave=octave, long=16, voicing=voicing, adds=adds)
     m.rest(8)
 
 
-def rhythm8_2(m: Ongaku | None = None, formula: tuple[str, ...] | str = "O", voicing: tuple[int, ...] | None = None, adds: tuple[tuple[int, ...], ...] | None = None):
+def rhythm8_2(
+    m: Ongaku | None = None,
+    formula: tuple[str, ...] | str = "O",
+    octave: int = 0,
+    voicing: tuple[int, ...] | None = None,
+    adds: tuple[tuple[int, ...], ...] | None = None,
+):
     m = m or Ongaku()
-    m.func_tone(formula, long=8, dot=True, presses=2, voicing=voicing, adds=adds)
-    m.func_tone(formula, presses=2, voicing=voicing, adds=adds)
+    m.func_tone(
+        formula, octave=octave, long=8, dot=True, presses=2, voicing=voicing, adds=adds
+    )
+    m.func_tone(formula, octave=octave, presses=2, voicing=voicing, adds=adds)
 
 
-def rhythm8_3(m: Ongaku | None = None, formula: tuple[str, ...] | str = "O", voicing: tuple[int, ...] | None = None, adds: tuple[tuple[int, ...], ...] | None = None):
+def rhythm8_3(
+    m: Ongaku | None = None,
+    formula: tuple[str, ...] | str = "O",
+    octave: int = 0,
+    voicing: tuple[int, ...] | None = None,
+    adds: tuple[tuple[int, ...], ...] | None = None,
+):
     m = m or Ongaku()
-    rhythm8_1(m, formula, voicing=voicing, adds=adds)
-    rhythm8_2(m, formula, voicing=voicing, adds=adds)
+    rhythm8_1(m, formula, octave=octave, voicing=voicing, adds=adds)
+    rhythm8_2(m, formula, octave=octave, voicing=voicing, adds=adds)
 
 
-def rhythm8_4(m: Ongaku | None = None, formula: tuple[str, ...] | str = "O", octave: int = 0):
+def rhythm8_4(m: Ongaku | None = None, formula: tuple[str, ...] | str = "O"):
     m = m or Ongaku()
-    m.func_tone(formula, octave=octave)
-    m.func_tone(formula, long=16, octave=octave)
+    m.func_tone(formula)
+    m.func_tone(formula, long=16)

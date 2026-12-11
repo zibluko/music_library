@@ -5,7 +5,7 @@ from . import music_data
 
 
 def music(index: int = 0, m: Ongaku | None = None, solo: int | None = None, is_play: bool = True) -> Ongaku:
-    """指定された曲を実行"""
+    """指定された曲を実行 引数のmのほうが優先される"""
     if 0 <= index < len(music_data.music_titles):
         music = m or Ongaku(equal=music_data.music_recommended_edoes[index])
         getattr(music_data, f"music{index}")(m=music)

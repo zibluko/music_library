@@ -9,8 +9,8 @@ from scipy.io.wavfile import write
 from scipy.interpolate import interp1d
 
 
-class EnvelopeData:
-    """エンベロープのデータを管理するクラス"""
+class Envelope:
+    """エンベロープクラス"""
 
     def __init__(self, envelope_data: dict):
         self.envelope_data = envelope_data
@@ -34,6 +34,29 @@ class EnvelopeData:
         for key, value in envelope_data.items():
             self[key] = value
 
+    def envelope(self, t: np.ndarray, play_s: float) -> np.ndarray:
+        """エンベロープの波を作る"""
+        points = np.array(
+            [
+                [0.0, 0.0],
+                [self["attack"], 1.0],
+                [
+                    self["attack"] + self["decay"],
+                    self["sustain"],
+                ],
+                [play_s - self["release"], self["sustain"]],
+                [play_s, 0.0],
+            ]
+        )
+        f_envelope = interp1d(
+            points[:, 0],
+            points[:, 1],
+            kind="linear",
+            bounds_error=False,
+            fill_value=0.0,
+        )
+        return f_envelope(t)[0 : len(t)]
+
 
 class Ongaku:
     """音楽を作るクラス"""
@@ -54,17 +77,22 @@ class Ongaku:
         "pet": lambda t, hz: np.sum(
             [np.sin(2 * np.pi * hz * t * i) for i in range(1, 10)], axis=0
         ),
-        "digital_piano": lambda t, hz: np.sin(2 * np.pi * hz * t + np.sin(2 * np.pi * hz * t * 14) / 2),
+        "digital_piano": lambda t, hz: np.sin(
+            2 * np.pi * hz * t + np.sin(2 * np.pi * hz * t)
+        ),
+        "white_noise": lambda t, _hz: np.random.randn(len(t)),
         "brown_noise": lambda t, _hz: np.cumsum(np.random.randn(len(t))),
         "pink_noise": lambda t, _hz: Calculator.pink_noise(t),
     }
 
-    def __init__(self, equal: int = 12, a: int = 440, samplerate: int = 44100) -> None:
+    def __init__(
+        self, equal: int = 12, c_hz: float = 440 / 2 ** (3 / 4), samplerate: int = 44100
+    ) -> None:
         self.all_reset()
         self.samplerate = samplerate
-        self.calc = Calculator(equal=equal, a=a)
+        self.calc = Calculator(equal=equal, c_hz=c_hz)
         self.def_chord = DefChord(1, 2, (1, 0), (0, 1))
-        self.envelope_data = EnvelopeData(
+        self.envelope = Envelope(
             {
                 "attack": 0.005,
                 "decay": 0.3,
@@ -80,9 +108,10 @@ class Ongaku:
         self.key: int = 0
         self.bpm: float = 120
         self.long: int = 4
-        self.main_volume = 0.7
-        self.volume = 1
+        self.main_volume = 1
+        self.velocity = 0.7
         self.staccato_ratio = 0.3
+        self._equal = 12
 
     def ji_tone(
         self,
@@ -90,16 +119,18 @@ class Ongaku:
         long: int | None = None,
         dot: bool = False,
         staccato: bool = False,
+        tuplet: int = 4,
+        velocity: float | None = None,
         presses: int = 1,
-        rhythm: str = "1/1",
     ) -> None:
         self.tone(
             self.calc.jis_to_tones(coordinates),
             long=long,
             dot=dot,
             staccato=staccato,
+            tuplet=tuplet,
+            velocity=velocity,
             presses=presses,
-            rhythm=rhythm,
         )
 
     def func_tone(
@@ -111,26 +142,31 @@ class Ongaku:
         long: int | None = None,
         dot: bool = False,
         staccato: bool = False,
+        tuplet: int = 4,
+        velocity: float | None = None,
         presses: int = 1,
-        rhythm: str = "1/1",
     ) -> None:
         self.def_chord.voicing_index = 0
         self.ji_tone(
             tuple(
-                sum(
-                    [
-                        self.def_chord.get_ji_from_func(func, octave, voicing)
-                        for func in (funcs if isinstance(funcs, tuple) else (funcs,))
-                    ],
-                    (),
+                set(
+                    sum(
+                        [
+                            self.def_chord.get_ji_from_func(func, octave, voicing)
+                            for func in (
+                                funcs if isinstance(funcs, tuple) else (funcs,)
+                            )
+                        ],
+                        (adds if adds else ()),
+                    )
                 )
-            )
-            + (adds if adds else ()),
+            ),
             long=long,
             dot=dot,
             staccato=staccato,
+            tuplet=tuplet,
+            velocity=velocity,
             presses=presses,
-            rhythm=rhythm,
         )
 
     def change_wave_type(self, wave_type: str) -> None:
@@ -140,9 +176,16 @@ class Ongaku:
         else:
             raise ValueError(f"invalid wave type: {wave_type}")
 
-    def change_equal(self, equal: int) -> None:
-        """平均律を変更"""
-        self.calc.change_equal(equal)
+    @property
+    def equal(self) -> int:
+        """平均律を取得"""
+        return self._equal
+
+    @equal.setter
+    def equal(self, value: int) -> None:
+        """平均律を設定"""
+        self._equal = value
+        self.calc.change_equal(value)
 
     def full_song_reset(self) -> None:
         """曲のリセット"""
@@ -165,8 +208,9 @@ class Ongaku:
         long: int | None = None,
         dot: bool = False,
         staccato: bool = False,
+        tuplet: int = 4,
+        velocity: float | None = None,
         presses: int = 1,
-        rhythm: str = "1/1",
     ) -> None:
         """
         ## 指定の音を鳴らす
@@ -176,13 +220,15 @@ class Ongaku:
         tones = tone if isinstance(tone, tuple) else (tone,)
         if long is not None:
             self.long = long
+        if velocity is not None:
+            self.velocity = velocity
         hzs = self.calc.pitch(tones, self.key)
-        play_s, gap_s = self.calc.long(self.bpm, self.long, dot, staccato, rhythm)
+        play_s, gap_s = self.calc.long(self.bpm, self.long, dot, staccato, tuplet)
         # 時間軸の生成
         t = np.linspace(0, play_s, int(self.samplerate * play_s), endpoint=False)
         wave = (
-            self.calc.make_wave(play_s, hzs, t, self.func, self.envelope_data)
-            * self.volume
+            self.calc.make_wave(play_s, hzs, t, self.func, self.envelope)
+            * self.velocity
         )
         gap = np.zeros(int(self.samplerate * gap_s))
         wave_all = np.concatenate((wave, gap))
@@ -191,13 +237,19 @@ class Ongaku:
             (self.full_songs[self.editing], wave_all)
         )
 
-    def rest(
-        self, long: int | None = None, dot: bool = False, rhythm: str = "1/1"
-    ) -> None:
+    def rest(self, long: int | None = None, dot: bool = False, tuplet: int = 4) -> None:
         """休符"""
         if long is not None:
             self.long = long
-        gap_s = sum(self.calc.long(self.bpm, self.long, dot, False, rhythm))
+        gap_s = sum(self.calc.long(self.bpm, self.long, dot, False, tuplet))
+        gap = np.zeros(int(self.samplerate * gap_s))
+        self.full_songs[self.editing] = np.concatenate(
+            (self.full_songs[self.editing], gap)
+        )
+
+    def measure_rest(self, n: int):
+        """全休符をいくつか追加"""
+        gap_s = n * 240 / self.bpm
         gap = np.zeros(int(self.samplerate * gap_s))
         self.full_songs[self.editing] = np.concatenate(
             (self.full_songs[self.editing], gap)
@@ -205,6 +257,8 @@ class Ongaku:
 
     def play(self, solo: int | None = None) -> None:
         """再生"""
+        if all([song.size == 0 for song in self.full_songs]):
+            raise ValueError("music is empty")
         full_song = self.full_songs if solo is None else [self.full_songs[solo]]
         full_song = self.calc.flexible_sum(full_song) * self.main_volume
         sd.play(full_song, self.samplerate)
@@ -215,11 +269,14 @@ class Ongaku:
         self.full_songs += [np.array([])]
         self.editing += 1
 
-    def save(self, path: str | None = None) -> None:
+    def save(self, path: str | None = None, solo: int | None = None) -> None:
         """保存"""
+        if all([song.size == 0 for song in self.full_songs]):
+            raise ValueError("music is empty")
         default_path = "music.wav"
         path = path or default_path
-        full_song = self.calc.flexible_sum(self.full_songs) * self.main_volume
+        full_song = self.full_songs if solo is None else [self.full_songs[solo]]
+        full_song = self.calc.flexible_sum(full_song) * self.main_volume
         write(
             path,
             self.samplerate,
@@ -230,10 +287,10 @@ class Ongaku:
 class Calculator:
     """計算するクラス"""
 
-    def __init__(self, equal: int = 12, a: int = 440):
+    def __init__(self, equal: int = 12, c_hz: float = 440 / 2 ** (3 / 4)):
         self.primes = [2, 3 / 2, 5 / 4, 7 / 4, 11 / 4, 13 / 4]
         self.change_equal(equal)
-        self.a = a
+        self.c_hz = c_hz
 
     def pitch(self, tones: tuple[str, ...], key: int) -> tuple[float, ...]:
         """音の周波数を返す"""
@@ -247,17 +304,16 @@ class Calculator:
             half = self.accidental(accidental)
             # 4オクターブとCからAまでの距離下げる
             point = self.code[note_name] + half + self.equal * (octave - 4) + key
-            hzs.append(self.a * 2 ** (point / self.equal) / 2 ** (3 / 4))
+            hzs.append(self.c_hz * 2 ** (point / self.equal))
         return tuple(hzs)
 
     def long(
-        self, bpm: float, long: int, dot: bool, staccato: bool, rhythm: str
+        self, bpm: float, long: int, dot: bool, staccato: bool, tuplet: int
     ) -> tuple[float, float]:
         """音の長さを返す。返り値は(play_s, gap_s)"""
         dot_long = 1.5 if dot else 1
-        rhythms = tuple(map(int, rhythm.split("/")))
         # 一小節がlong=1とするとき long が4の時と、bpm が60のときに1になるように 4 * 60 = 240 を掛ける
-        total_s = rhythms[0] / rhythms[1] * dot_long * 240 / bpm / long
+        total_s = (4 / tuplet) * dot_long * 240 / bpm / long
         play_ratio = 0.3 if staccato else 1
         play_s = total_s * play_ratio
         gap_s = total_s - play_s
@@ -269,39 +325,12 @@ class Calculator:
         hzs: tuple[float, ...],
         t: np.ndarray,
         wav_func,
-        envelope_data: EnvelopeData,
+        envelope: Envelope,
     ) -> np.ndarray:
         """波を生成する"""
         wave = np.sum([self.norm(wav_func(t, hz)) for hz in hzs], axis=0)
-        wave *= self.envelope(envelope_data, t, play_s)
+        wave *= envelope.envelope(t, play_s)
         return wave
-
-    def envelope(
-        self, envelope_data: EnvelopeData, t: np.ndarray, play_s: float
-    ) -> np.ndarray:
-        """エンベロープの波を作る"""
-        points = np.array(
-            [
-                [0.0, 0.0],
-                [envelope_data["attack"], 1.0],
-                [
-                    envelope_data["attack"] + envelope_data["decay"],
-                    envelope_data["sustain"],
-                ],
-                [play_s - envelope_data["release"], envelope_data["sustain"]],
-                [play_s, 0.0],
-            ]
-        )
-        x_points = points[:, 0]
-        y_points = points[:, 1]
-        f_envelope = interp1d(
-            x_points,
-            y_points,
-            kind="linear",
-            bounds_error=False,
-            fill_value=0.0,
-        )
-        return f_envelope(t)[0 : len(t)]
 
     def accidental(self, accidental: str) -> int:
         """臨時記号から半音の数を返す"""
@@ -350,7 +379,7 @@ class Calculator:
         step_octave_less = step % self.equal
         code_name = "C"
         code = 0
-        for key, value in list(self.code.items())[:7]:
+        for key, value in self.code.items():
             if step_octave_less >= value:
                 code = value
                 code_name = key
