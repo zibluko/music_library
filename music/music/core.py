@@ -12,11 +12,11 @@ from scipy.interpolate import interp1d
 class Envelope:
     """エンベロープクラス"""
 
-    def __init__(self, envelope_data: dict):
-        self.envelope_data = envelope_data
+    def __init__(self, _envelope: dict):
+        self._envelope = _envelope
 
     def __setitem__(self, key: str, value: float) -> None:
-        temp_data = self.envelope_data.copy()
+        temp_data = self._envelope.copy()
         temp_data[key] = value
         if temp_data["sustain"] > 1:
             raise ValueError(f"{value} is greater than 1.")
@@ -25,13 +25,13 @@ class Envelope:
             raise ValueError(
                 f"The sum({second}) of attack, decay and release is greater than 1 second."
             )
-        self.envelope_data = temp_data
+        self._envelope = temp_data
 
     def __getitem__(self, key: str) -> float:
-        return self.envelope_data[key]
+        return self._envelope[key]
 
-    def update(self, envelope_data: dict) -> None:
-        for key, value in envelope_data.items():
+    def update(self, envelope: dict) -> None:
+        for key, value in envelope.items():
             self[key] = value
 
     def envelope(self, t: np.ndarray, play_s: float) -> np.ndarray:
@@ -108,10 +108,10 @@ class Ongaku:
         self.key: int = 0
         self.bpm: float = 120
         self.long: int = 4
-        self.main_volume = 1
-        self.velocity = 0.7
-        self.staccato_ratio = 0.3
-        self._equal = 12
+        self.main_volume: float = 1
+        self.velocity: float = 0.7
+        self.staccato_ratio: float = 0.3
+        self._equal: int = 12
 
     def ji_tone(
         self,

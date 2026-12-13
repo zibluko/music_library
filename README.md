@@ -15,7 +15,7 @@
 - ➕ **微分音の記法**: `C+4`(1ステップ上げる)、`C-4`(1ステップ下げる)のように音名へ直接書ける
 - 🧮 **純正律の座標指定**: 素数の指数で音程を指定し、最も近いN-EDOの音に量子化して鳴らす
 - 🎼 **定義和音(機能式)**: `"O"`, `"<,"`, `"O𐑣,"` のような式で和音を書ける
-- 🌊 **12種類の波形**: サイン波、矩形波(デューティ比5種)、ノコギリ波、三角波、ノイズなど
+- 🌊 **13種類の波形**: サイン波、矩形波(デューティ比5種)、ノコギリ波、三角波、ノイズなど
 - 🎚️ **ADSRエンベロープ**: attack / decay / sustain / release を調整できる
 - 🎛️ **マルチトラック**: 複数パートを重ねて再生、ソロ再生も可能
 - 💾 **WAV書き出し**: 作った曲をそのまま保存できる
@@ -34,7 +34,7 @@ pip install numpy scipy sounddevice
 ### 🚀 はじめかた
 
 ```bash
-git clone https://github.com/hiroshima424jpsb-star/music_library.git
+git clone https://github.com/zibluko/music_library.git
 cd music_library
 ```
 
@@ -107,12 +107,13 @@ m.save("my_song.wav")              # 保存
 | `dot` | 付点 |
 | `staccato` | スタッカート |
 | `presses` | 同じ音を繰り返す回数 |
-| `rhythm` | `"2/3"` のような比率での長さ調整 |
+| `tuplet` | 連符 |
+| `velocity` | ベロシティ(初期値 0.5) |
 | `m.bpm` | テンポ(初期値 120) |
 | `m.set_key("D")` / `m.transpose("D")` | 調の設定 / 転調 |
 | `m.next_edit()` | 次のトラックの編集に移る |
-| `m.change_equal(31)` | 音律の変更 |
-| `m.main_volume` / `m.volume` | 全体 / 現在のトラックの音量 |
+| `m.equal` | 音律(初期値 12) |
+| `m.main_volume` | 全体の音量(初期値 1) |
 
 #### 波形
 
@@ -120,12 +121,14 @@ m.save("my_song.wav")              # 保存
 m.change_wave_type("square-25")
 ```
 
-`sin` / `square-12.5` / `square-25` / `square-50` / `square-75` / `square-87.5` / `sawtooth` / `triangle` / `pet` / `digital_piano` / `brown_noise` / `pink_noise`
+`sin` / `square-12.5` / `square-25` / `square-50` / `square-75` / `square-87.5` / `sawtooth` / `triangle` / `pet` / `digital_piano` / `white_noise` / `brown_noise` / `pink_noise`
+
+`m.func`に`function(t: np.ndarray, hz: float) -> np.ndarray`を入れることもできます。
 
 #### エンベロープ
 
 ```python
-m.envelope_data.update({"attack": 0.01, "decay": 0.2, "sustain": 0.6, "release": 0.05})
+m.envelope.update({"attack": 0.01, "decay": 0.2, "sustain": 0.6, "release": 0.05})
 ```
 
 `sustain` は1以下、`attack + decay + release` は1秒未満にする必要があります。
@@ -136,18 +139,19 @@ m.envelope_data.update({"attack": 0.01, "decay": 0.2, "sustain": 0.6, "release":
 
 ```python
 m = Ongaku(equal=41)
-m.ji_tone(((0, 0, 0), (0, 1, 0), (0, 0, 1)), long=1)   # 純正律の長三和音
+m.ji_tone(((0, 0, 0), (0, 1, 0), (0, 0, 1)), long=1)   # AhChyLy
 ```
 
 #### 定義和音(機能式)
 
-`func_tone` に機能式を渡すと和音を鳴らせます。初期設定では `"O"` が純正律の長三和音になり、`"<"` で左、`">"` で右へ根音が移ります。`,` や `'` で追加音を重ねられます。
+`func_tone` に機能式を渡すと和音を鳴らせます。初期設定では `"O"` がAhChyLyになり、`"<"` でFu、`">"` でChyへ基音が移ります。`,` や `'` で追加音を重ねられます。
 
 ```python
 m = Ongaku(equal=41)
-m.func_tone("O", long=2)         # 主和音
-m.func_tone("<,", long=2)        # 左に移った和音 + 追加音
-m.func_tone(("O,", "/O"), long=1) # 和音 + ベース(/)
+m.def_chord = DefChord(1, 3, (1, 0), (0, 1))   # Xnacol: AhChyMy
+m.func_tone("O", long=2)         # Ah-AhChyMy
+m.func_tone("<,", long=2)        # Chy-AhChyScyMy
+m.func_tone(("O,", "/O"), long=1) # Ah-AhChyScyMy/Ah
 ```
 
 機能式の記法の詳細は、元となっている _pasmacafcól_ の[解説動画](https://www.youtube.com/watch?v=pYSICBXBxpo)と[公式の解説ページ](https://lamplight0.sakura.ne.jp/a/langs/saf_sdic_iframe_wordpage.php?ic=E8tw5)を参照してください。
